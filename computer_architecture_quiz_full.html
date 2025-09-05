@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Computer Architecture — Full Quiz</title>
+<style>
+  :root{--bg:#0b1020;--glass:rgba(255,255,255,0.06);--accent:#6ea8ff;--ok:#31d0aa;--bad:#ff6e84;--muted:#9fb3d6}
+  *{box-sizing:border-box}html,body{height:100%;margin:0;background:linear-gradient(180deg,#06070a,#0b1020);color:#eaf0ff;font-family:Inter,system-ui,Segoe UI,Roboto,Arial}
+  .wrap{max-width:900px;margin:18px auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+  .card{background:var(--glass);border:1px solid rgba(255,255,255,0.06);backdrop-filter:blur(10px);border-radius:14px;padding:14px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  h1{margin:0;font-size:18px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{background:linear-gradient(180deg,var(--accent),#7fd1ff);border:none;color:#08101b;padding:10px 12px;border-radius:10px;font-weight:700;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+  .main{display:flex;gap:12px;flex-direction:column}
+  @media(min-width:900px){.main{flex-direction:row}}
+  .sidebar{width:260px;flex-shrink:0;display:flex;flex-direction:column;gap:8px}
+  .content{flex:1;display:flex;flex-direction:column;gap:12px}
+  .question{font-size:18px;padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03)}
+  .choices{display:grid;gap:10px}
+  .choice{padding:12px;border-radius:10px;background:rgba(255, 255, 255, 0.671);border:1px solid rgba(255,255,255,0.04);cursor:pointer;text-align:left}
+  .choice.correct{outline:3px solid rgba(49,208,170,0.12);border-color:rgba(49,208,170,0.6);background:linear-gradient(180deg,rgba(49,208,170,0.04),rgba(49,208,170,0.01))}
+  .choice.wrong{outline:3px solid rgba(255,110,132,0.08);border-color:rgba(255,110,132,0.6);background:linear-gradient(180deg,rgba(255,110,132,0.04),rgba(255,110,132,0.01))}
+  .footer{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .progress{height:8px;background:rgba(255,255,255,0.03);border-radius:999px;overflow:hidden}
+  .bar{height:100%;width:0;background:linear-gradient(90deg,#7ae0ff,#6ea8ff);transition:width .3s}
+  small{color:var(--muted)}
+  .note{font-size:13px;color:var(--muted)}
+  .center{display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" role="banner">
+    <header>
+      <div><h1>Computer Architecture — Full Quiz</h1><small>MCQ & True/False — mobile friendly • glass UI</small></div>
+      <div class="controls">
+        <button id="resetBtn" class="btn">Reset & Reshuffle</button>
+        <button id="shuffleChoicesBtn" class="btn ghost">Shuffle Choices</button>
+      </div>
+    </header>
+  </div>
+
+  <div class="main">
+    <aside class="card sidebar">
+      <div><small>Progress</small><div id="stat" style="font-weight:700">0 / 0</div></div>
+      <div class="progress"><div id="bar" class="bar"></div></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><div><small>Correct</small><div id="ok" style="color:var(--ok);font-weight:700">0</div></div><div><small>Wrong</small><div id="bad" style="color:var(--bad);font-weight:700">0</div></div></div>
+      <div style="margin-top:12px"><small>Checkpoint every 10 correct — on wrong, jump to last checkpoint.</small></div>
+      <div style="margin-top:8px" class="center"><button id="exportBtn" class="btn ghost">Export Answers</button></div>
+    </aside>
+
+    <section class="content card" id="content">
+      <div id="qwrap">
+        <div id="qnum" class="note">Question 0</div>
+        <div id="qtext" class="question"></div>
+        <div id="choices" class="choices"></div>
+      </div>
+
+      <div class="footer">
+        <div><button id="prevBtn" class="btn ghost">Prev</button> <button id="nextBtn" class="btn">Next</button></div>
+        <div><small id="message" class="note"></small></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+// Full question bank (MCQ and True/False) — inserted from the BANK we built earlier
+const QUESTIONS = [
+  {q:'RAID level __ has the highest disk overhead of all RAID types.', choices:['0','1','3','5'], a:1},
+  {q:'Disk arrays may be consolidated or virtualized in a ____.', choices:['RAID','NAS','SAN','SAS'], a:2},
+  {q:'What is the minimum number of disks required for RAID 1?', choices:['1','2','4','5'], a:1},
+  {q:'The _______ was designed to provide a powerful and flexible instruction set within the constraints of a 16-bit minicomputer.', choices:['PDP-10','PDP-11','VAX','ARM'], a:1},
+  {q:'The cache bridges the speed gap between ________ and ____.', choices:['RAM and ROM','Processor and RAM','RAM and Secondary memory','None of the mentioned'], a:1},
+  {q:'The ____ is the part of the computer that sequences and executes instructions.', choices:['CPU','Memory','Bus','I/O devices'], a:0},
+  {q:'A high-speed, special-purpose network that integrates different types of data storage devices into a single storage system and connects them to computing resources across an entire organization is called a _________.', choices:['Network-attached storage','Storage area network','Storage as a service','Enterprise data storage solution'], a:1},
+  {q:'Load/store architecture: operate instructions operate only on _______.', choices:['Memory','Register','Immediate','Register indirect'], a:1},
+  {q:'The use of multiple processors on the same chip is referred to as _______.', choices:['Multicore','GPU','Data channels','MPC'], a:0},
+  {q:'A measurement of how many tasks a computer can accomplish in a certain amount of time is called ________.', choices:['Throughput','Application analysis','Cycle speed','Real-time system'], a:0},
+  {q:'Employed to temporarily hold the right-hand instruction from word in memory.', choices:['MBR','MAR','IBR','PC'], a:2},
+  {q:'A computer consists of ______, memory cells, and interconnections among these elements.', choices:['Circuits','CPU','Gates','Chips'], a:2},
+  {q:'Specifies the address in memory of the word to be written from or read into the memory address register.', choices:['MBR','MAR','IBR','PC'], a:1},
+  {q:'_______ manages the computer’s resources and orchestrates the performance of its functional parts.', choices:['Data movement','Control','Data processing','Data storage'], a:1},
+  {q:'Updating bank statement show operations involving ________.', choices:['Data movement','Control','Data processing','Data storage'], a:2},
+  {q:'Embedded Systems have extreme resource constraints in terms of memory, processor size, time, and ________.', choices:['Power consumption','Energy consumption','Speed','Cost'], a:0},
+  {q:'The alternate way of writing the instruction ADD #5,R1 is ______.', choices:['ADD [5],[R1]','ADDI 5,R1','ADDIME 5,[R1]','No other way'], a:1},
+  {q:'Instructions which won’t appear in the object program are called ______.', choices:['Redundant instructions','Exceptions','Comments','Assembler directives'], a:3},
+  {q:'The assembler directive EQU in "Sum EQU 200" does ________.', choices:['Assigns 200 to first Sum','Replaces every Sum with 200','Re-assigns address by +200','Allocates 200 bytes at Sum'], a:1},
+  {q:'The purpose of the ORIGIN directive is ________.', choices:['Indicate memory start position for program block','Indicate start of computation code','Indicate purpose of code','List locations of all registers'], a:0},
+  {q:'Directive used to perform initialization before execution is ______.', choices:['Reserve','Store','Dataword','EQU'], a:2},
+  {q:'Directive used to specify and assign memory required for a block of code.', choices:['Allocate','Assign','Set','Reserve'], a:3},
+  {q:'_____ directive specifies the end of execution of a program.', choices:['End','Return','Stop','Terminate'], a:2},
+  {q:'The last statement of the source program should be _______.', choices:['Stop','Return','OP','End'], a:3},
+  {q:'When dealing with branching code the assembler ________.', choices:['Replaces target with its address','Waits until test condition satisfied','Finds branch offset and replaces target with it','Replaces target with DATAWORD value'], a:2},
+  {q:'The assembler stores all names and values in ______.', choices:['Special purpose register','Symbol table','Value map set','None'], a:1},
+  {q:'The assembler stores the object code in ______.', choices:['Main memory','Cache','RAM','Magnetic disk'], a:3},
+  {q:'Utility program used to bring object code into memory for execution is ______.', choices:['Loader','Fetcher','Extractor','Linker'], a:0},
+  {q:'To overcome assembler branching problems we use ______.', choices:['Interpreter','Debugger','Op-Assembler','Two-pass assembler'], a:3},
+  {q:'To get the physical address from logical address generated by CPU we use ________.', choices:['MAR','MMU','Overlays','TLB'], a:1},
+  {q:'_____ method maps logical addresses of variable length onto physical memory.', choices:['Paging','Overlays','Segmentation','Paging with segmentation'], a:2},
+  {q:'During transfer of data between processor and memory we use ______.', choices:['Cache','TLB','Buffers','Registers'], a:3},
+  {q:'Physical memory is divided into finite-size sets called ______.', choices:['Frames','Pages','Blocks','Vectors'], a:0},
+  {q:'CISC stands for ________.', choices:['Computer Instruction Set Compliment','Complete Instruction Set Compliment','Computer Indexed Set Components','Complex Instruction Set Computer'], a:3},
+  {q:'Architecture aimed at reducing execution time of instructions is ________.', choices:['CISC','RISC','ISA','ANNA'], a:1},
+  {q:'Iconic RISC feature among the following is _______.', choices:['Reduced addressing modes','Increased memory size','Having a branch delay slot','All of the mentioned'], a:2},
+  {q:'Which architecture is more power efficient?', choices:['CISC','RISC','ISA','IANA'], a:1},
+  {q:'ARM stands for _________.', choices:['Advanced Rate Machines','Advanced RISC Machines','Artificial Running Machines','Aviary Running Machines'], a:1},
+  {q:'Main importance of ARM microprocessors is ______.', choices:['Low cost & low power','Higher degree of multitasking','Lower glitches','Efficient memory management'], a:0},
+  {q:'ARM processors were basically designed for _______.', choices:['Mainframe systems','Distributed systems','Mobile systems','Super computers'], a:2},
+  {q:'The address space in ARM is _______.', choices:['2^24','2^64','2^16','2^32'], a:3},
+  {q:'ARM supports which endianness?', choices:['Little endian','Big endian','X-Little endian','Both little & big endian'], a:3},
+  {q:'Memory can be accessed in ARM by which instructions?', choices:['Store, MOVE, Load','Store, MOVE','Store, arithmetic, logical','Load, arithmetic, logical'], a:2},
+  {q:'RISC stands for ________.', choices:['Restricted Instruction Sequencing Computer','Restricted Instruction Sequential Compiler','Reduced Instruction Set Computer','Reduced Induction Set Computer'], a:2},
+  {q:'In ARM, PC is implemented using ________.', choices:['Caches','Heaps','General purpose register','Stack'], a:2},
+  {q:'The additional duplicate registers used in ARM are called ________.', choices:['Copied-registers','Banked registers','Extra registers','External registers'], a:1},
+  {q:'Banked registers are used for ________.', choices:['Switching supervisor/interrupt mode','Extended storing','Same as GPRs','None'], a:0},
+  {q:'Each instruction in ARM is encoded into ______ word.', choices:['2 byte','3 byte','4 byte','8 byte'], a:2},
+  {q:'Addressing mode where EA of operand is contents of Rn is ______.', choices:['Pre-indexed','Pre-indexed w/ write-back','Post-indexed','None'], a:3},
+  {q:'Effective address for post-indexed MOVE [Rn]+Rm is ______.', choices:['EA = [Rn]','EA = [Rn + Rm]','EA = [Rn] + Rm','EA = [Rm] + Rn'], a:0},
+  {q:'The 8-bit character encoding commonly used is ______.', choices:['ASCII','EBCDIC','ANCI','USCII'], a:0},
+  {q:'A source program is usually in _______.', choices:['Assembly language','Machine level language','High-level language','Natural language'], a:0},
+  {q:'_____ converts assembly language programs into machine instructions.', choices:['Machine compiler','Interpreter','Assembler','Converter'], a:2},
+  {q:'Instructions like MOV or ADD are called ________.', choices:['OP-Code','Operators','Commands','Operand'], a:0},
+  {q:'What is used to increase apparent size of physical memory?', choices:['Disks','Hard-disk','Virtual memory','Secondary memory'], a:2},
+  {q:'During instruction execution, an instruction is read into ______ in the processor.', choices:['MBR','Address register (AR)','Instruction register (IR)','Index register'], a:2},
+  {q:'Program to convert whole program to machine language at a time?', choices:['Simulator','Compiler','Interpreter','Commander'], a:1},
+  {q:'Input devices use ______ to store received data.', choices:['Primary Memory','Secondary Memory','Buffer','External Memory'], a:2},
+  {q:'In RISC, memory access limited to ______.', choices:['MOV and IMP','ST and LD','PUSH and POP','CALL and RET'], a:1},
+  {q:'Two processors: 700MHz@3 steps vs 900MHz@5 steps. Who is faster (same instruction)?', choices:['A (700 MHz, 3 steps)','B (900 MHz, 5 steps)','Same time','Insufficient info'], a:0},
+  {q:'The ______ format is usually used to store data.', choices:['BCD','Decimal','Hexadecimal','Octal'], a:2},
+  {q:'The program written before being compiled or assembled is called ________.', choices:['Start Program','Intermediate program','Source program','Natural program'], a:2},
+  {q:'The ______ is the computational center of the CPU.', choices:['Registers','ALU','Flip-Flop','Multiplexer'], a:1},
+  {q:'I/O devices are connected to the CPU via ________.', choices:['SDRAMs','Control circuits','Signals','BUS'], a:3},
+  {q:'An optimizing Compiler does ________.', choices:['Better compilation','Takes advantage of processor type to reduce time','Better memory management','All of the above'], a:3},
+  {q:'Which bus is used to connect the monitor to the CPU?', choices:['Single Bus','SCSI Bus','Multiple Bus','Rambus'], a:2},
+  {q:'In ARM, only ______ instructions access memory locations.', choices:['Branch','Status register access','Data processing','Load and store'], a:3},
+  {q:'Disk system consists of which of the following?', choices:['i and ii','i, ii and iii','ii and iii','i'], a:1},
+  {q:'Corresponding tracks on all surfaces of a stack of disks form a ______.', choices:['Cluster','Cylinder','Group','Set'], a:1},
+  {q:'Data can be accessed from disk using ________.', choices:['Surface number','Sector number','Track number','All of the mentioned'], a:3},
+  {q:'R/W operations usually start at ______ of the sector.', choices:['Center','Middle','Last used point','Boundaries'], a:3},
+  {q:'To distinguish between two sectors we use ________.', choices:['Inter-sector gap','Splitting bit','Numbering bit','None'], a:0},
+  {q:'Process that divides disk into sectors and tracks.', choices:['Creation','Initiation','Formatting','Modification'], a:2},
+  {q:'Disk access time is composed of ________.', choices:['Seek time','Rotational delay','Latency','Seek time + Rotational delay'], a:3},
+  {q:'Disk drive connected to system using ______.', choices:['PCI bus','SCSI bus','HDMI','ISA'], a:1},
+  {q:'Used to deal with transfer-rate difference between drive and bus.', choices:['Data repeaters','Enhancers','Data buffers','None'], a:2},
+  {q:'Used to detect/correct errors during data transfers.', choices:['ECC','CRC','Checksum','None'], a:0},
+  {q:'Throughput of a superscalar processor is ______.', choices:['< 1','1','> 1','Not known'], a:2},
+  // True/False questions
+  {q:'DRAM controllers commonly use FR-FCFS scheduling.', choices:['True','False'], a:0, tf:true},
+  {q:'The Processor interprets and executes instructions.', choices:['True','False'], a:0, tf:true},
+  {q:'Alpha ISA contains a doubly linked list data type.', choices:['True','False'], a:1, tf:true},
+  {q:'CPU interconnection provides communication among CPU, main memory, and I/O.', choices:['True','False'], a:1, tf:true},
+  {q:'DRAM cells need refresh because reading changes the capacitor voltage and capacitors leak.', choices:['True','False'], a:0, tf:true},
+  {q:'Two-level global branch prediction is microarchitecture.', choices:['True','False'], a:0, tf:true},
+  {q:'DRAM controllers are designed to minimize DRAM data throughput.', choices:['True','False'], a:1, tf:true},
+  {q:'Deeply Embedded Systems are not programmable once the program logic has been burned into ROM.', choices:['True','False'], a:0, tf:true},
+  {q:'Program counter advances sequentially except for control transfer instructions.', choices:['True','False'], a:0, tf:true},
+  {q:'ISA changes more slowly than microarchitecture.', choices:['True','False'], a:0, tf:true},
+  {q:'Intel processors use Little Endian.', choices:['True','False'], a:0, tf:true},
+  {q:'RAID 5 applies striping with a dedicated parity drive.', choices:['True','False'], a:1, tf:true},
+  {q:'RAID level 1 offers no redundancy at all.', choices:['True','False'], a:1, tf:true},
+  {q:'During processor↔memory data transfer we use registers.', choices:['True','False'], a:0, tf:true},
+  {q:'Memory and Registers can hold source/destination operands.', choices:['True','False'], a:0, tf:true},
+  {q:'ARM ISA uses Load/Store architecture.', choices:['True','False'], a:0, tf:true},
+  {q:'SAN allows multiple clients to access files simultaneously with very high performance.', choices:['True','False'], a:0, tf:true},
+  {q:'Alpha ISA SCAN opcode operates on character strings; PUSH/POP.', choices:['True','False'], a:1, tf:true},
+  {q:'Orthogonal ISA: all addressing modes can be used with instruction types.', choices:['True','False'], a:0, tf:true},
+  {q:'Many instructions can execute at the same time in control flow order.', choices:['True','False'], a:1, tf:true},
+  {q:'In dataflow order, each instruction specifies who receives the result.', choices:['True','False'], a:0, tf:true},
+  {q:'RAID levels 4–6 use a virtual access technique allowing separate I/O requests in parallel.', choices:['True','False'], a:0, tf:true},
+  {q:'Programmer cannot access pipeline registers directly.', choices:['True','False'], a:0, tf:true},
+  {q:'Interfaces between the computer and peripherals is an organizational attribute.', choices:['True','False'], a:0, tf:true},
+  {q:'Both the structure and functioning of a computer are simple.', choices:['True','False'], a:0, tf:true},
+  {q:'Moving data over long distances to a remote device is called data transport.', choices:['True','False'], a:1, tf:true},
+  {q:'SAN advantage is no distance limitation.', choices:['True','False'], a:0, tf:true},
+  {q:'RAID provides fault tolerance for shared data and applications.', choices:['True','False'], a:0, tf:true},
+  {q:'Many transistors can be produced at the same time on a single silicon wafer.', choices:['True','False'], a:0, tf:true},
+  {q:'Dedicated processor is defined by its ability to execute complex operating systems.', choices:['True','False'], a:1, tf:true},
+  {q:'Deeply Embedded Systems use a microcontroller rather than a microprocessor.', choices:['True','False'], a:0, tf:true},
+  {q:'Internet download to disk is processing from/to storage.', choices:['True','False'], a:1, tf:true},
+  {q:'Updating bank statement is processing from storage to I/O.', choices:['True','False'], a:1, tf:true},
+  {q:'Moore observed transistor counts doubled every year.', choices:['True','False'], a:0, tf:true},
+  {q:'Falling cost of logic and memory circuitry is a consequence of Moore’s law.', choices:['True','False'], a:0, tf:true},
+  {q:'We can evaluate a modern processor by hands-on RTL and C-level implementation.', choices:['True','False'], a:0, tf:true}
+];
+
+// State
+let order = [];
+let idx = 0;
+let correctStreak = 0;
+let checkpoint = 0;
+let correctCount = 0;
+let wrongCount = 0;
+let shuffleChoices = true;
+
+const qtext = document.getElementById('qtext');
+const choicesEl = document.getElementById('choices');
+const qnum = document.getElementById('qnum');
+const stat = document.getElementById('stat');
+const bar = document.getElementById('bar');
+const okEl = document.getElementById('ok');
+const badEl = document.getElementById('bad');
+const message = document.getElementById('message');
+
+function shuffleArray(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]} return a; }
+
+function initOrder(){
+  order = QUESTIONS.map((_,i)=>i);
+  order = shuffleArray(order);
+  idx = 0; correctStreak = 0; checkpoint = 0; correctCount = 0; wrongCount = 0;
+  updateStats();
+  render();
+}
+
+function render(){
+  const qi = order[idx];
+  const item = QUESTIONS[qi];
+  qnum.textContent = `Question ${idx+1} / ${QUESTIONS.length}`;
+  qtext.textContent = item.q;
+  choicesEl.innerHTML = '';
+
+  let opts = item.choices.map((c,i)=>({c,i}));
+  if(shuffleChoices) opts = shuffleArray(opts);
+
+  opts.forEach(o=>{
+    const b = document.createElement('button');
+    b.className = 'choice';
+    b.textContent = o.c;
+    b.onclick = ()=> choose(o.i, b, item);
+    choicesEl.appendChild(b);
+  });
+
+  bar.style.width = `${Math.round((idx/QUESTIONS.length)*100)}%`;
+  message.textContent = '';
+}
+
+function choose(choiceIndex, btn, item){
+  // check answer: for shuffled display we compare to item.a
+  if(choiceIndex === item.a){
+    // correct
+    correctStreak++;
+    correctCount++;
+    btn.classList.add('correct');
+    setTimeout(()=>{
+      // checkpoint after each 10 consecutive corrects
+      if(correctStreak % 10 === 0){ checkpoint = idx+1; message.textContent = `Checkpoint reached at Q${checkpoint}`; }
+      if(idx < order.length-1){ idx++; render(); } else { finished(); }
+      updateStats();
+    }, 250);
+  } else {
+    // wrong - go back to checkpoint
+    wrongCount++;
+    btn.classList.add('wrong');
+    setTimeout(()=>{
+      idx = Math.max(0, checkpoint);
+      correctStreak = 0;
+      render();
+      updateStats();
+    }, 350);
+  }
+}
+
+function updateStats(){
+  stat.textContent = `${idx+1} / ${QUESTIONS.length}`;
+  okEl.textContent = correctCount;
+  badEl.textContent = wrongCount;
+  bar.style.width = `${Math.round((idx/QUESTIONS.length)*100)}%`;
+}
+
+function finished(){
+  qtext.textContent = '🎉 Finished the quiz — all questions answered.';
+  choicesEl.innerHTML = '';
+  message.textContent = `Correct: ${correctCount} • Wrong: ${wrongCount}`;
+  bar.style.width = '100%';
+}
+
+document.getElementById('resetBtn').addEventListener('click', ()=>{ shuffleChoices = !shuffleChoices; initOrder(); });
+document.getElementById('prevBtn')?.addEventListener('click', ()=>{ if(idx>0){ idx--; render(); } });
+document.getElementById('nextBtn')?.addEventListener('click', ()=>{ if(idx < order.length-1){ idx++; render(); } });
+
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const payload = {when:new Date().toISOString(), correct:correctCount, wrong:wrongCount};
+  const b = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
+  const u = URL.createObjectURL(b);
+  const a = document.createElement('a'); a.href = u; a.download = 'quiz-results.json'; a.click(); URL.revokeObjectURL(u);
+});
+
+// start
+initOrder();
+</script>
+</body>
+</html>
